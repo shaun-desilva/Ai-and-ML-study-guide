@@ -63,12 +63,16 @@ function renderSections(entries, destination, lectureId) {
       /<div class="equation">(?=[^<]*\\boxed\b)/g,
       '<div class="equation key-equation">'
     );
-    const activity = activities[lectureId]?.[entry.heading.toLowerCase()];
+    const activity = lectureId === undefined && entry.heading === "Confusion matrix simulator"
+      ? activities[10]["learn all five evaluation metrics"]
+      : activities[lectureId]?.[entry.heading.toLowerCase()];
     if (activity) {
       body.append(activity());
       const source = element("details");
       const notes = element("div");
-      notes.innerHTML = html;
+      notes.innerHTML = html
+        .replace(/<blockquote>(?:(?!<\/blockquote>)[\s\S])*?Current value unavailable\.(?:(?!<\/blockquote>)[\s\S])*?<\/blockquote>/gi, "")
+        .replace(/<p>(?:[^<]*Current selection unavailable\.|\[Input value unavailable\]|\[(?:Reset(?: [^<\]]+)?|Next step|Previous|Select shortest candidate route|Show optimal (?:model|solution|selection))\])<\/p>/gi, "");
       source.append(element("summary", "Notes from the study chat"), notes);
       body.append(source);
     } else {
@@ -93,7 +97,7 @@ function typeset(destination) {
   }).catch(() => {});
 }
 
-function renderQuiz(questions, id) {
+function renderQuiz(questions, id, label) {
   const section = element("section");
   const form = element("form");
   form.className = "quiz";
@@ -135,7 +139,8 @@ function renderQuiz(questions, id) {
     });
     feedback.textContent = score + " of " + questions.length + " correct · " + answered + " answered";
   });
-  section.append(element("h3", id === 3 ? "Lectures 2 and 3 mini-test" : "Lecture " + id + " mini-test"), form);
+  const title = label || (id === 3 ? "Lectures 2 and 3 mini-test" : "Lecture " + id + " mini-test");
+  section.append(element("h3", title), form);
   return section;
 }
 
@@ -203,7 +208,7 @@ function select(id, writeHash = true) {
     sectionPicker.append(option);
   }
   document.querySelector("#section-nav").hidden = sectionPicker.children.length < 2;
-  if (content?.quiz?.length) material.append(renderQuiz(content.quiz, id));
+  if (content?.quiz?.length) material.append(renderQuiz(content.quiz, id, content.quizTitle));
   if (content?.checklist?.length) material.append(renderChecklist(content.checklist, id));
   if (recallQuestions[id]?.length) {
     const practice = element("section");
