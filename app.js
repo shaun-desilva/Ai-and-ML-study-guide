@@ -1,4 +1,5 @@
-const lectureCount = 14;
+const lectureCount = 15;
+const revisionTab = lectureCount + 1;
 const tabs = document.querySelector("#tabs");
 const lesson = document.querySelector("#lesson");
 const material = document.querySelector("#material");
@@ -25,7 +26,7 @@ function element(tag, text) {
   return node;
 }
 
-const buttons = Array.from({ length: lectureCount }, (_, index) => {
+const buttons = Array.from({ length: revisionTab }, (_, index) => {
   const id = index + 1;
   const button = element("button");
   button.type = "button";
@@ -42,6 +43,11 @@ function refreshProgress() {
   document.querySelector("#progress-text").textContent = reviewed.size + " of " + lectureCount + " reviewed";
   buttons.forEach((button, index) => {
     const id = index + 1;
+    if (id === revisionTab) {
+      button.replaceChildren(element("strong", "Revision"), element("small", "Recording notes and 2025 paper"));
+      button.setAttribute("aria-label", "Revision, recording notes and 2025 paper");
+      return;
+    }
     const label = "Lecture " + id;
     const done = reviewed.has(id);
     const title = lessons[id]?.title;
@@ -180,21 +186,22 @@ function renderChecklist(items, id) {
 
 function select(id, writeHash = true) {
   active = id;
-  const content = lessons[id];
+  const isRevision = id === revisionTab;
+  const content = isRevision ? revisionContent : lessons[id];
   buttons.forEach((button, index) => {
     const selected = index === id - 1;
     button.setAttribute("aria-selected", String(selected));
     button.tabIndex = selected ? 0 : -1;
   });
   lesson.setAttribute("aria-labelledby", buttons[id - 1].id);
-  document.querySelector("#lecture-number").textContent = "LECTURE " + id + " OF " + lectureCount;
+  document.querySelector("#lecture-number").textContent = isRevision ? "EXAM PREPARATION" : "LECTURE " + id + " OF " + lectureCount;
   document.querySelector("#title").textContent = content?.title || "Lecture " + id;
   const status = document.querySelector("#source-status");
   status.hidden = !!content && !content.partial;
   status.textContent = content
     ? "The retrieved chat reply ends partway through this lecture."
     : "No study notes were available for this lecture.";
-  document.querySelector("#study-tools").hidden = !content;
+  document.querySelector("#study-tools").hidden = !content || isRevision;
 
   window.MathJax?.typesetClear?.([material]);
   renderSections(content?.sections || [], material, id);
@@ -222,13 +229,18 @@ function select(id, writeHash = true) {
   }
 
   previous.disabled = id === 1;
-  next.disabled = id === lectureCount;
+  next.disabled = isRevision;
+  next.textContent = id === lectureCount ? "Revision →" : "Next lecture →";
   refreshProgress();
   typeset(material);
-  if (writeHash) location.hash = "lecture-" + id;
+  if (writeHash) location.hash = isRevision ? "revision" : "lecture-" + id;
 }
 
 function syncHash() {
+  if (location.hash === "#revision") {
+    if (active !== revisionTab) select(revisionTab, false);
+    return;
+  }
   const id = Number(/^#lecture-(\d+)$/.exec(location.hash)?.[1]);
   if (id >= 1 && id <= lectureCount) {
     if (id !== active) select(id, false);
@@ -244,10 +256,10 @@ tabs.addEventListener("keydown", event => {
   const forward = mobile.matches ? "ArrowRight" : "ArrowDown";
   const backward = mobile.matches ? "ArrowLeft" : "ArrowUp";
   let id;
-  if (event.key === forward) id = active % lectureCount + 1;
-  else if (event.key === backward) id = (active + lectureCount - 2) % lectureCount + 1;
+  if (event.key === forward) id = active % revisionTab + 1;
+  else if (event.key === backward) id = (active + revisionTab - 2) % revisionTab + 1;
   else if (event.key === "Home") id = 1;
-  else if (event.key === "End") id = lectureCount;
+  else if (event.key === "End") id = revisionTab;
   else return;
   event.preventDefault();
   select(id);

@@ -205,6 +205,32 @@ function reinforcementLab() {
 }
 
 const activities = {
+  12: {
+    "try the xor decision boundary": () => lab(
+      [["Input x₁", 0, 1, 1, 1], ["Input x₂", 0, 1, 1, 1]],
+      (a, b) => {
+        const sum = a + b;
+        const atLeastOne = Number(sum >= 1);
+        const notBoth = Number(sum < 2);
+        return "XOR target = " + Number(a !== b) +
+          "\nSingle threshold (OR): " + atLeastOne +
+          "\nTwo hidden units: OR = " + atLeastOne + ", NAND = " + notBoth +
+          "\nAND of hidden outputs = " + (atLeastOne * notBoth);
+      }
+    )
+  },
+  15: {
+    "try a triangular membership function": () => {
+      const degree = temperature => Math.max(0, 1 - Math.abs(temperature - 25) / 10);
+      return lab([["Illustrative temperature (°C)", 10, 40, 1, 21]],
+        temperature => "Warm membership μ(" + temperature + ") = " + format(degree(temperature), 2) +
+          "\nThe degree grows toward 25 °C and falls toward zero at 35 °C.",
+        {}, undefined, temperature => [
+          { label: "Warm membership (15–35 °C)", color: "#12624e", points: [[10, 0], [15, 0], [25, 1], [35, 0], [40, 0]] },
+          { label: "Selected temperature", color: "#a61b29", points: [[temperature, degree(temperature)]], dots: true }
+        ]);
+    }
+  },
   1: {
     "interactive rule-based system": () => lab(
       [["Monthly salary (Rs.)", 20000, 200000, 5000, 100000], ["Credit score", 300, 850, 5, 700]],
